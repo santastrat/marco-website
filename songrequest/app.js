@@ -33,8 +33,25 @@
       button.addEventListener('click',()=>openModal(s));li.append(details,button);list.appendChild(li);
     }
   }
-  function openModal(s){if(!canRequest)return;selected=s;$('modal-song').textContent=s.title;$('modal-artist').textContent=s.artist;modalFeedback('');$('modal').hidden=false;$('send').focus()}
-  function closeModal(){if(sending)return;$('modal').hidden=true;selected=null;modalFeedback('')}
+  function openModal(s){
+    if(!canRequest)return;
+    selected=s;
+    $('modal-song').textContent=s.title;
+    $('modal-artist').textContent=s.artist;
+    $('send').hidden=false;
+    $('send').disabled=false;
+    $('send').textContent='Send request';
+    $('cancel').textContent='Cancel';
+    modalFeedback('');
+    $('modal').hidden=false;
+    $('send').focus();
+  }
+  function closeModal(){
+    if(sending)return;
+    $('modal').hidden=true;
+    selected=null;
+    modalFeedback('');
+  }
   async function getJson(url){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);return response.json()}
   async function load(){
     let liveFailure=false;
@@ -91,10 +108,26 @@
     }
     return sessionVisitorId;
   }
-  function modalFeedback(message){
+  function modalFeedback(description,kind='error',title='Something went wrong!'){
     const node=$('modal-feedback');
-    node.textContent=message;
-    node.hidden=!message;
+    node.replaceChildren();
+    node.className='modal-feedback'+(kind==='success'?' success':'');
+    if(!description){node.hidden=true;return;}
+    const symbol=document.createElement('span');
+    symbol.className='feedback-symbol';
+    symbol.textContent=kind==='success'?'✓':'!';
+    symbol.setAttribute('aria-hidden','true');
+    const copy=document.createElement('span');
+    copy.className='feedback-copy';
+    const heading=document.createElement('strong');
+    heading.className='feedback-title';
+    heading.textContent=title;
+    const detail=document.createElement('span');
+    detail.className='feedback-description';
+    detail.textContent=description;
+    copy.append(heading,detail);
+    node.append(symbol,copy);
+    node.hidden=false;
   }
   function waitLabel(seconds){
     const minutes=Math.max(1,Math.ceil(Number(seconds||0)/60));
@@ -102,12 +135,14 @@
   }
   function readableError(response,result){
     if(result.code==='song_recently_played')
-      return 'This song was just played. Please choose another song or try again in '+waitLabel(result.retryAfterSeconds)+'.';
+      return {title:'This song was recently played!',message:'Please choose another song or try again in '+waitLabel(result.retryAfterSeconds)+'.'};
     if(result.code==='guest_cooldown')
-      return 'Thank you! You can send another song request in '+waitLabel(result.retryAfterSeconds)+'.';
-    if(result.code==='same_song_pending')return text.duplicate;
-    if(response.status===429)return text.limited;
-    return text.sendError;
+      return {title:'Please wait a little!',message:'You can send another song request in '+waitLabel(result.retryAfterSeconds)+'.'};
+    if(result.code==='same_song_pending')
+      return {title:'Already requested',message:'This song is already on the wish list. Please choose another.'};
+    if(response.status===429)
+      return {title:'Please wait a little!',message:text.limited};
+    return {title:'Something went wrong!',message:text.sendError};
   }
   async function sendRequest(){
     if(!selected||!api||sending)return;
@@ -117,18 +152,25 @@
       const response=await fetch(api+'/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({songId:selected.id,visitorId:visitorId()})});
       const result=await response.json().catch(()=>({}));
       if(!response.ok||!result.ok){
-        modalFeedback(readableError(response,result));
+        const feedback=readableError(response,result);
+        modalFeedback(feedback.message,'error',feedback.title);
       }else{
         success=true;
-        notice(text.success,'success');
+        modalFeedback('Thank you! Enjoy the music.','success','Song request sent!');
       }
     }catch(error){
       console.error('Song request failed:',error);
-      modalFeedback('Could not connect to the request service. Please try Chrome or Safari, or check your internet connection.');
+      modalFeedback('Your request could not be sent. Please check your connection and try again.','error','Connection problem!');
     }
     finally{
-      sending=false;$('send').disabled=false;$('send').textContent='Send request';
-      if(success)closeModal();
+      sending=false;
+      $('send').disabled=false;
+      $('send').textContent='Send request';
+      if(success){
+        $('send').hidden=true;
+        $('cancel').textContent='Close';
+        $('cancel').focus();
+      }
     }
   }
   $('search').addEventListener('input',render);
