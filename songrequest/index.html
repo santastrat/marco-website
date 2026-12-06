@@ -6,7 +6,7 @@
   <meta name="description" content="Choose a song from Marco Vendramin's acoustic live music repertoire.">
   <title>Wish for a Song · Marco Vendramin</title>
   <link rel="stylesheet" href="./styles.css?v=20261206-hidden45">
-  <script defer src="./config.js?v=20261125-live1"></script><script defer src="./app.js?v=20261206-played-message"></script>
+  <script defer src="./config.js?v=20261125-live1"></script><script defer src="./app.js?v=20261206-no-song-count"></script>
 </head>
 <body>
   <main class="shell">
@@ -28,7 +28,7 @@
     <section class="search-card" id="search-card" aria-label="Search songs" hidden>
       <label class="search-label" for="search" id="search-label">Find your song</label>
       <input class="search-input" id="search" type="search" inputmode="search" autocomplete="off" placeholder="Search by song or artist…">
-      <div class="search-meta"><span id="count">Loading songs…</span><span class="state"><span class="dot" id="status-dot"></span><span id="status">Checking requests…</span></span></div>
+      <div class="search-meta"><span class="state" style="margin-left:auto"><span class="dot" id="status-dot"></span><span id="status">Checking requests…</span></span></div>
     </section>
     <div id="notice" class="notice" hidden role="status"></div>
     <ul id="songs" class="songlist" aria-live="polite" hidden></ul>

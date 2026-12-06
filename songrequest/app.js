@@ -23,7 +23,7 @@
     const query=normalize($('search').value.trim());
     const shown=songs.filter(s=>s.available!==false&&(!query||normalize(s.title+' '+s.artist).includes(query)))
       .sort((a,b)=>a.title.localeCompare(b.title,'en',{sensitivity:'base',numeric:true}));
-    $('count').textContent=shown.length+' songs';const list=$('songs');list.replaceChildren();
+    const list=$('songs');list.replaceChildren();
     if(!shown.length){const empty=document.createElement('li');empty.className='no-results';empty.textContent=songs.length?text.none:text.loading;list.appendChild(empty);return}
     for(const s of shown){
       const li=document.createElement('li');li.className='song';
