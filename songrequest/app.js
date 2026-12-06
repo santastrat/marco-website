@@ -163,7 +163,7 @@
   }
   function readableError(response,result){
     if(result.code==='song_recently_played')
-      return {title:'This song was recently played!',message:'Please choose another song or try again in '+waitLabel(result.retryAfterSeconds)+'.'};
+      return {title:'This song was recently played!',message:'Please try again later.'};
     if(result.code==='guest_cooldown')
       return {title:'Please wait a little!',message:'You can send another song request in '+waitLabel(result.retryAfterSeconds)+'.'};
     if(result.code==='same_song_pending')
