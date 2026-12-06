@@ -5,8 +5,8 @@
   <meta name="theme-color" content="#0c0d09">
   <meta name="description" content="Choose a song from Marco Vendramin's acoustic live music repertoire.">
   <title>Wish for a Song · Marco Vendramin</title>
-  <link rel="stylesheet" href="./styles.css?v=20261130-design1">
-  <script defer src="./config.js?v=20261125-live1"></script><script defer src="./app.js?v=20261130-design1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261206-hidden45">
+  <script defer src="./config.js?v=20261125-live1"></script><script defer src="./app.js?v=20261206-hidden45"></script>
 </head>
 <body>
   <main class="shell">
@@ -21,14 +21,18 @@
       <span id="tip-copy">Enjoying the music?</span>
       <a id="paypal-link" href="https://paypal.me/VendraminMarco?locale.x=it_IT&amp;country.x=IT" target="_blank" rel="noopener noreferrer"><span id="tip-action">Tip welcome</span></a>
     </aside>
-    <section class="search-card" aria-label="Search songs">
+    <section class="closed-card" id="closed-card" aria-live="polite">
+      <h2 id="closed-title">Song requests are currently closed</h2>
+      <p id="closed-description">Thanks for listening! Please check back later.</p>
+    </section>
+    <section class="search-card" id="search-card" aria-label="Search songs" hidden>
       <label class="search-label" for="search" id="search-label">Find your song</label>
       <input class="search-input" id="search" type="search" inputmode="search" autocomplete="off" placeholder="Search by song or artist…">
       <div class="search-meta"><span id="count">Loading songs…</span><span class="state"><span class="dot" id="status-dot"></span><span id="status">Checking requests…</span></span></div>
     </section>
     <div id="notice" class="notice" hidden role="status"></div>
-    <ul id="songs" class="songlist" aria-live="polite"></ul>
-    <p class="fineprint" id="disclaimer">Requests depend on the live set and cannot always be played.</p>
+    <ul id="songs" class="songlist" aria-live="polite" hidden></ul>
+    <p class="fineprint" id="disclaimer" hidden>Requests depend on the live set and cannot always be played.</p>
     <p class="fineprint"><a href="./privacy.html">Privacy</a> · <a href="../">marco-music.it</a></p>
   </main>
   <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-heading">

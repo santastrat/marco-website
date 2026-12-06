@@ -71,3 +71,14 @@ a{color:inherit}button,input{font:inherit}button{cursor:pointer}button:disabled{
   .tip-row a {padding:10px 14px}
   .modal-feedback {padding:13px;gap:10px}
 }
+
+/* 2026-12-06: Hide repertoire whenever request intake is paused. */
+.search-card[hidden],.songlist[hidden],.fineprint[hidden],.closed-card[hidden]{display:none!important}
+.closed-card{
+  padding:26px 20px 24px;margin:0 0 20px;text-align:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:17px;
+  box-shadow:0 12px 40px rgba(0,0,0,.14);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.closed-card h2{color:#f0dfb0;font-size:19px;font-weight:600;line-height:1.35;margin:0 0 9px}
+.closed-card p{color:#d8d3c0;font-size:14px;line-height:1.6;margin:0}

@@ -11,7 +11,8 @@
     limited:'Too many requests from this device. Please try again later.',duplicate:'This song has already been requested.',success:'Thank you! Your song request has been received.',
     sendError:'Could not send your request. Please try again.'
   };
-  let songs=[],canRequest=false,selected=null,sending=false,statusCode='setup';
+  let songs=[],canRequest=false,selected=null,sending=false,statusCode='setup',syncing=false;
+  const STATUS_REFRESH_MS=15000;
   document.documentElement.lang='en';
   function normalize(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('en').replace(/[’‘]/g,"'")}
   function notice(message,kind=''){
@@ -53,22 +54,49 @@
     modalFeedback('');
   }
   async function getJson(url){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);return response.json()}
-  async function load(){
-    let liveFailure=false;
-    if(api){
-      try{
-        const values=await getJson(api+'/songs');songs=Array.isArray(values)?values:(values.songs||[]);
-        const current=await getJson(api+'/status');canRequest=Boolean(current.requestsEnabled);status(canRequest?'live':'closed');
-      }catch(error){liveFailure=true;canRequest=false;status('offline')}
-    }else{canRequest=false;status('setup')}
-    if(!api||liveFailure){
-      try{songs=await getJson('./songs.json?v=20261125-fix3');}
-      catch(error){songs=[];notice(text.failed,'error');$('count').textContent='Song list unavailable';return}
-    }
-    if(liveFailure)notice(text.stale,'error');
-    else if(!api)notice(text.browse);
-    else notice('');
-    render();
+  function showRepertoire(enabled){
+    $('closed-card').hidden=enabled;
+    $('search-card').hidden=!enabled;
+    $('songs').hidden=!enabled;
+    $('disclaimer').hidden=!enabled;
+  }
+  function closedMessage(unavailable=false){
+    $('closed-title').textContent=unavailable?'Song requests are temporarily unavailable':'Song requests are currently closed';
+    $('closed-description').textContent=unavailable
+      ?'Please try again later. Thank you for listening!'
+      :'Thanks for listening! Please check back later.';
+  }
+  // Check availability first; when disabled, neither the song list nor search field is shown.
+  // Refresh while the page is open so an already-open guest browser also reflects changes.
+  async function syncRequests(){
+    if(syncing)return;
+    if(document.visibilityState==='hidden')return;
+    syncing=true;
+    try{
+      if(!api){
+        canRequest=false;status('setup');closedMessage(true);showRepertoire(false);
+        notice('');return;
+      }
+      const current=await getJson(api+'/status');
+      const enabled=Boolean(current.requestsEnabled);
+      if(!enabled){
+        canRequest=false;status('closed');closedMessage();showRepertoire(false);
+        notice('');
+        if(!$('modal').hidden&&!sending)closeModal();
+        return;
+      }
+      // Do not display a potentially stale repertoire until we have a verified open status.
+      if(!canRequest||!songs.length){
+        const values=await getJson(api+'/songs');
+        songs=Array.isArray(values)?values:(values.songs||[]);
+      }
+      canRequest=true;status('live');showRepertoire(true);notice('');render();
+    }catch(error){
+      console.error('Song request status could not be refreshed:',error);
+      canRequest=false;status('offline');closedMessage(true);showRepertoire(false);
+      notice('');
+      if(!$('modal').hidden&&!sending)closeModal();
+    }finally{syncing=false;}
   }
   // Random per-browser identifier for abuse protection; no name or login required.
   // Several guests on the same hotel Wi-Fi can request songs independently.
@@ -178,5 +206,9 @@
   $('send').addEventListener('click',sendRequest);
   $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-  load();
+  syncRequests();
+  setInterval(syncRequests,STATUS_REFRESH_MS);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible')syncRequests();
+  });
 })();
