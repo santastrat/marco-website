@@ -1,0 +1,43 @@
+name: Website auf frueheren Stand wiederherstellen
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: 'Commit-ID der letzten funktionierenden Version (vor dem 10.12.2026)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fruehere Website-Version als neuen Commit wiederherstellen
+        env:
+          TARGET_COMMIT: ${{ inputs.commit_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$TARGET_COMMIT" =~ ^[a-fA-F0-9]{7,40}$ ]]; then
+            echo 'Fehler: Bitte eine gueltige Commit-ID eingeben.' >&2
+            exit 1
+          fi
+          git cat-file -e "${TARGET_COMMIT}^{commit}"
+          echo "Stelle den Datei-Stand von $TARGET_COMMIT wieder her ..."
+          git restore --source="$TARGET_COMMIT" --staged --worktree -- .
+          if git diff --cached --quiet; then
+            echo 'Keine Unterschiede. Website entspricht bereits diesem Stand.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Restore website files from $TARGET_COMMIT"
+          git push origin HEAD:main
