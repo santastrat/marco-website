@@ -1,11 +1,11 @@
-/* Marco Music: Besucherstatistik in der bestehenden Verwaltung.
- * Eigenstaendige Erweiterung; admin.js, wake-lock.js und Song-Request-API bleiben unveraendert.
+/* Marco Music – Besucherstatistik ohne zweites Passwort.
+ * Kleiner Zusatz fuer die bestehende Songwunsch-Verwaltung.
+ * admin.js, wake-lock.js, Songwunsch-Worker und Admin-PIN bleiben unveraendert.
+ * Verwendet ausschliesslich den separaten Besucher-Worker /stats-summary.
  */
 (() => {
   'use strict';
-
   const API = 'https://marco-visitor-test.marco-vendramin.workers.dev';
-  const STORAGE_KEY = 'marco-visitor-stats-secret-v1';
   const dashboard = document.getElementById('dashboard');
   const logoutButton = document.getElementById('logout');
   if (!dashboard || !logoutButton || document.getElementById('marco-visitor-stats')) return;
@@ -20,11 +20,20 @@
     .mvstats-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .mvstats-number{font-size:26px;font-weight:650;color:#fff;line-height:1.2;font-variant-numeric:tabular-nums}
     .mvstats-caption{font-size:12px;color:#c5c7bb;margin-top:3px}
-    .mvstats-auth{display:grid;gap:8px;margin-top:14px}
-    .mvstats-auth label{font-size:13px;color:#c5c7bb}
     .mvstats-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
     .mvstats-actions .action{margin:0}
     .mvstats-message{margin:11px 0 0;color:#c5c7bb;font-size:12px;line-height:1.5}
+
+    /* Nur einzelne Songwuensche hell hervorheben – die Verwaltung bleibt dunkel. */
+    #requests .request{background:linear-gradient(145deg,#fffdfa 0%,#f2eddf 100%);color:#20251d;border:1px solid #dcc693;border-left:4px solid #d7b25e;border-radius:11px;padding:14px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+    #requests .request strong{display:block;color:#1d241c;font-size:16px;font-weight:700;line-height:1.35}
+    #requests .request .meta{color:#596057;font-size:12px;line-height:1.45;margin-top:5px}
+    #requests .request .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    #requests .request button{border:1px solid #a68a50;border-radius:9px;background:#c1a05b;color:#1b2019;padding:7px 10px;font-size:12px}
+    #requests .request button:hover:not(:disabled){background:#d7b25e}
+    #requests .request button:disabled{opacity:.5}
+    #requests .request .played-button{min-height:44px;min-width:134px;font-size:14px;font-weight:650;cursor:pointer;touch-action:manipulation}
+    #requests .request .played-button:focus-visible{outline:2px solid #8a6421;outline-offset:3px}
     @media(max-width:480px){.mvstats-grid{grid-template-columns:1fr}}
   `;
   document.head.append(css);
@@ -51,33 +60,17 @@
         </div>
       </div>
     </div>
-    <div id="mvstats-auth" class="mvstats-auth">
-      <label for="mvstats-password">Separates Statistikpasswort (STATS_SECRET)</label>
-      <input id="mvstats-password" class="field" type="password" autocomplete="off" placeholder="Statistikpasswort eingeben">
-      <div class="mvstats-actions"><button type="button" class="action secondary" id="mvstats-login">Zahlen anzeigen</button></div>
-    </div>
-    <div class="mvstats-actions hidden" id="mvstats-refresh-wrap">
-      <button type="button" class="action secondary" id="mvstats-refresh">Statistik aktualisieren</button>
-    </div>
+    <div class="mvstats-actions"><button type="button" class="action secondary" id="mvstats-refresh">Statistik aktualisieren</button></div>
     <p class="mvstats-message" id="mvstats-status" role="status" aria-live="polite">Gezählt werden Browser-Besuche, keine exakt identifizierten Personen.</p>
   `;
   logoutButton.insertAdjacentElement('afterend', panel);
 
   const $ = id => document.getElementById(id);
-  const authBox = $('mvstats-auth');
-  const passwordInput = $('mvstats-password');
-  const refreshWrap = $('mvstats-refresh-wrap');
   const status = $('mvstats-status');
-  let secret = '';
   let busy = false;
-  try { secret = sessionStorage.getItem(STORAGE_KEY) || ''; } catch (_) { /* Speicher optional */ }
 
   function adminVisible() {
     return !dashboard.classList.contains('hidden') && !document.hidden;
-  }
-  function updateControls() {
-    authBox.classList.toggle('hidden', !!secret);
-    refreshWrap.classList.toggle('hidden', !secret);
   }
   function clearNumbers() {
     for (const id of ['mvstats-home-today','mvstats-home-total','mvstats-song-today','mvstats-song-total']) {
@@ -89,62 +82,37 @@
     return Number.isFinite(n) && n >= 0 ? n.toLocaleString('de-IT') : '–';
   }
   async function loadStats() {
-    if (!secret || !adminVisible() || busy) return;
+    if (!adminVisible() || busy) return;
     busy = true;
     status.textContent = 'Statistik wird aktualisiert …';
     try {
-      const response = await fetch(API + '/stats', {
-        method:'GET',
-        headers:{'Authorization':'Bearer ' + secret},
-        cache:'no-store'
-      });
+      const response = await fetch(API + '/stats-summary', {method:'GET',cache:'no-store'});
       const data = await response.json();
-      if (!response.ok || !data.ok) {
-        if (response.status === 401) {
-          secret = '';
-          try { sessionStorage.removeItem(STORAGE_KEY); } catch (_) { /* Speicher optional */ }
-          updateControls();
-          clearNumbers();
-          throw new Error('Das Statistikpasswort ist nicht richtig.');
-        }
-        throw new Error(data.error || 'Serverfehler');
-      }
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Serverfehler');
+      if (!adminVisible()) return;
       for (const [prefix, key] of [['home','homepage'], ['song','songrequest']]) {
         const values = (data.pages && data.pages[key]) || {today:0,total:0};
         $('mvstats-' + prefix + '-today').textContent = formatNumber(values.today);
         $('mvstats-' + prefix + '-total').textContent = formatNumber(values.total);
       }
-      status.textContent = 'Stand: ' + new Date().toLocaleTimeString('de-IT', {hour:'2-digit',minute:'2-digit'}) + ' · Browser je Seite maximal einmal täglich.';
+      status.textContent = 'Stand: ' + new Date().toLocaleTimeString('de-IT',{hour:'2-digit',minute:'2-digit'}) + ' · Browser je Seite maximal einmal täglich.';
     } catch (error) {
-      status.textContent = 'Statistik nicht verfügbar: ' + error.message;
+      if (adminVisible()) status.textContent = 'Statistik nicht verfügbar: ' + error.message;
     } finally {
       busy = false;
     }
   }
-  async function signIn() {
-    const entry = passwordInput.value.trim();
-    if (!entry || !adminVisible()) return;
-    secret = entry;
-    passwordInput.value = '';
-    try { sessionStorage.setItem(STORAGE_KEY, entry); } catch (_) { /* Speicher optional */ }
-    updateControls();
-    await loadStats();
-  }
-  $('mvstats-login').addEventListener('click', () => void signIn());
-  passwordInput.addEventListener('keydown', event => { if (event.key === 'Enter') void signIn(); });
   $('mvstats-refresh').addEventListener('click', () => void loadStats());
   logoutButton.addEventListener('click', () => {
-    secret = '';
-    try { sessionStorage.removeItem(STORAGE_KEY); } catch (_) { /* Speicher optional */ }
     clearNumbers();
     status.textContent = 'Gezählt werden Browser-Besuche, keine exakt identifizierten Personen.';
-    updateControls();
   });
-  const observer = new MutationObserver(() => { if (secret) void loadStats(); });
+  const observer = new MutationObserver(() => {
+    if (adminVisible()) void loadStats();
+  });
   observer.observe(dashboard, {attributes:true,attributeFilter:['class']});
-  document.addEventListener('visibilitychange', () => {if (secret) void loadStats();});
-  window.addEventListener('focus', () => {if (secret) void loadStats();});
-  setInterval(() => {if (secret) void loadStats();}, 60000);
-  updateControls();
-  if (secret) void loadStats();
+  document.addEventListener('visibilitychange', () => {if (adminVisible()) void loadStats();});
+  window.addEventListener('focus', () => {if (adminVisible()) void loadStats();});
+  setInterval(() => {if (adminVisible()) void loadStats();}, 60000);
+  if (adminVisible()) void loadStats();
 })();
