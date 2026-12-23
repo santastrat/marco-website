@@ -184,7 +184,7 @@
         modalFeedback(feedback.message,'error',feedback.title);
       }else{
         success=true;
-        modalFeedback('Thank you! Enjoy the music.','success','Song request sent!');
+        modalFeedback('There might be a few songs ahead of yours. Thanks for your patience!','success','Thanks for your song request! 🎶');
       }
     }catch(error){
       console.error('Song request failed:',error);
