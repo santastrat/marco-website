@@ -82,3 +82,14 @@ a{color:inherit}button,input{font:inherit}button{cursor:pointer}button:disabled{
 }
 .closed-card h2{color:#f0dfb0;font-size:19px;font-weight:600;line-height:1.35;margin:0 0 9px}
 .closed-card p{color:#d8d3c0;font-size:14px;line-height:1.6;margin:0}
+
+
+/* 2026-12-23: unobtrusive but recognizable social icons, separate from the primary song request and tip actions. */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.topbar .backlink{margin-bottom:0;white-space:nowrap}
+.social-nav{display:flex;align-items:center;gap:9px}
+.social-nav a{width:43px;height:43px;display:grid;place-items:center;flex:none;border:1px solid rgba(215,178,94,.52);border-radius:11px;background:rgba(8,12,8,.82);box-shadow:0 2px 12px rgba(0,0,0,.26);transition:border-color .15s,background .15s,transform .15s}
+.social-nav a:hover{background:rgba(215,178,94,.15);border-color:#e5c57d;transform:translateY(-1px)}
+.social-nav a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.social-nav svg{display:block;width:23px;height:23px}
+@media(max-width:350px){.topbar{gap:7px}.social-nav{gap:6px}.social-nav a{width:40px;height:40px}.topbar .backlink{font-size:11px;letter-spacing:.7px}}

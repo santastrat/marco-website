@@ -5,12 +5,37 @@
   <meta name="theme-color" content="#0c0d09">
   <meta name="description" content="Choose a song from Marco Vendramin's acoustic live music repertoire.">
   <title>Wish for a Song · Marco Vendramin</title>
-  <link rel="stylesheet" href="./styles.css?v=20261206-hidden45">
+  <link rel="stylesheet" href="./styles.css?v=20261223-socialicons-1">
   <script defer src="./config.js?v=20261125-live1"></script><script defer src="./app.js?v=20261206-no-song-count"></script>
 </head>
 <body>
   <main class="shell">
-    <a class="backlink" href="../">← marco-music.it</a>
+    <div class="topbar">
+      <a class="backlink" href="../">← marco-music.it</a>
+      <nav class="social-nav" aria-label="Social media">
+        <a href="https://www.instagram.com/marco_vendramin/" target="_blank" rel="noopener noreferrer" aria-label="Instagram – Marco Vendramin" title="Instagram">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="social-ig-gradient" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffd600"/>
+                <stop offset="35%" stop-color="#ff7a00"/>
+                <stop offset="68%" stop-color="#ff0169"/>
+                <stop offset="100%" stop-color="#d300c5"/>
+              </linearGradient>
+            </defs>
+            <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="url(#social-ig-gradient)" stroke-width="2.2"/>
+            <circle cx="12" cy="12" r="4" fill="none" stroke="url(#social-ig-gradient)" stroke-width="2.2"/>
+            <circle cx="17.4" cy="6.7" r="1.15" fill="url(#social-ig-gradient)"/>
+          </svg>
+        </a>
+        <a href="https://www.facebook.com/marco.vendramin.9" target="_blank" rel="noopener noreferrer" aria-label="Facebook – Marco Vendramin" title="Facebook">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="#1877F2"/>
+            <path d="M13.5 8.2h2V5.1c-.35-.05-1.55-.15-2.98-.15-2.95 0-4.97 1.8-4.97 5.1v2.85H4.2v3.47h3.35V24h4.1v-7.63h3.1l.49-3.47h-3.59V10.4c0-1 .27-2.2 1.85-2.2z" fill="#fff" transform="scale(.73) translate(4.4 1.2)"/>
+          </svg>
+        </a>
+      </nav>
+    </div>
     <header class="masthead">
       <img class="logo" src="../logo.png" alt="Marco Vendramin" />
       <p class="tagline">Acoustic Live Music</p>
